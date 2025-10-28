@@ -1,70 +1,56 @@
-# Raspagem-de-Dados-Gumball
-Atividade pratica de raspagem de dados com banco de dados da internet 
-import requests
-from bs4 import BeautifulSoup
-import time
-import csv
+Coletor de Personagens da Fandom Wiki "O Incrível Mundo de Gumball"
 
-start_url = 'https://gumball.fandom.com/pt-br/wiki/Categoria:Personagens'
+2. Objetivo
+O objetivo principal deste projeto é desenvolver um script de web scraping em Python para extrair, de forma automatizada, uma lista completa de todos os personagens listados na Fandom Wiki em português de "O Incrível Mundo de Gumball". O script deve gerar um arquivo de dados limpo e estruturado (.csv) contendo os nomes de todos os personagens encontrados.
 
-todos_os_personagens = []
+3. Fonte dos Dados
+Site: Fandom Wiki - O Incrível Mundo de Gumball
 
-current_url = start_url
+URL Inicial: https://gumball.fandom.com/pt-br/wiki/Categoria:Personagens
 
-print("Iniciando a raspagem da Fandom Wiki de Gumball...")
+4. Tecnologias e Bibliotecas Utilizadas
+Linguagem: Python 3
 
-while current_url:
-    try:
-        print(f"Raspando página: {current_url}")
-        
-        response = requests.get(current_url)
-        response.raise_for_status() 
-        soup = BeautifulSoup(response.text, 'html.parser')
+Bibliotecas Principais:
 
-       
-        links_personagens = soup.find_all('a', class_='category-page__member-link')
+requests: Utilizada para realizar as requisições HTTP (método GET) e obter o conteúdo HTML de cada página da categoria.
 
-       
-        for link in links_personagens:
-            nome = link.get_text(strip=True)
-            if nome:
-                todos_os_personagens.append(nome)
-        
-       
-        next_button = soup.find('a', class_='category-page__pagination-next')
+BeautifulSoup (da bs4): Biblioteca essencial para fazer o parsing (análise) do documento HTML. Foi usada para navegar pela estrutura do site e localizar os elementos de interesse através de suas tags e classes CSS.
 
-       
-        if next_button and next_button.has_attr('href'):
-            current_url = next_button['href']
-        else:
-            print("Não há mais páginas. Finalizando a coleta.")
-            current_url = None # Encerra o loop while
+csv: Módulo nativo do Python, utilizado para escrever os dados coletados em um arquivo formatado como Comma-Separated Values (CSV).
 
-       
-        time.sleep(1)
+time: Utilizado para implementar uma pausa (time.sleep) entre as requisições, uma prática de politeness (polidez) fundamental para não sobrecarregar o servidor do site-alvo.
 
-    except requests.exceptions.RequestException as e:
-        print(f"Erro de rede ao acessar {current_url}: {e}")
-        break
-    except Exception as e:
-        print(f"Ocorreu um erro inesperado: {e}")
-        break
+5. Metodologia e Funcionamento
+O script foi projetado para lidar com um desafio comum em web scraping: a paginação. A lista de personagens não está em uma única página, mas distribuída por várias.
 
+O fluxo de execução do script é o seguinte:
 
-print(f"\nColeta finalizada! Total de {len(todos_os_personagens)} personagens encontrados.")
+Início: O script inicia definindo a URL da primeira página (start_url) e uma lista vazia (todos_os_personagens) para armazenar os nomes.
 
+Loop de Coleta: O script entra em um loop while que continua executando enquanto houver uma "próxima página" para visitar.
 
-personagens_unicos = sorted(list(set(todos_os_personagens)))
+Requisição e Análise: Em cada iteração do loop, o script:
 
-print(f"Total de {len(personagens_unicos)} personagens únicos.")
+Faz uma requisição GET para a current_url usando requests.
 
-if personagens_unicos:
-    print("Salvando a lista de personagens em 'personagens_gumball.csv'...")
-    with open('personagens_gumball.csv', 'w', newline='', encoding='utf-8') as csvfile:
-        writer = csv.writer(csvfile)
-        
-        writer.writerow(['Nome do Personagem'])
-      
-        for personagem in personagens_unicos:
-            writer.writerow([personagem])
-    print("Arquivo salvo com sucesso!")
+Cria um objeto BeautifulSoup a partir do texto da resposta (response.text).
+
+Extração de Dados: Utilizando os seletores CSS inspecionados no navegador, o script localiza todos os elementos <a> (links) que possuem a classe category-page__member-link. O texto de cada um desses links (o nome do personagem) é extraído e adicionado à lista todos_os_personagens.
+
+Gestão de Paginação: Após extrair os dados da página atual, o script procura pelo elemento <a> com a classe category-page__pagination-next, que corresponde ao botão "Próximo".
+
+Se encontrado: O script extrai o atributo href (o link) deste botão e o define como a current_url para a próxima iteração do loop.
+
+Se não encontrado: Significa que o script chegou à última página. A current_url é definida como None, e o loop while é encerrado.
+
+Pausa (Politeness): Uma pausa de 1 segundo é acionada ao final de cada loop para evitar o envio de requisições em excesso ao servidor.
+
+6. Resultado (Output)
+Ao final da execução, o script realiza dois passos de limpeza de dados:
+
+Remove quaisquer nomes duplicados (convertendo a lista para um set e depois de volta para list).
+
+Ordena a lista final alfabeticamente.
+
+O resultado é salvo em um arquivo chamado personagens_gumball.csv.
